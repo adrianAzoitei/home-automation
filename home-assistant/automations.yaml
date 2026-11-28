@@ -191,3 +191,39 @@
         title: Stale temperature sensor
         message: "Room 3 last updated {{ (as_timestamp(now()) - as_timestamp(states.sensor.temperature_sensor_room_3_temperature.last_updated)) | int }} seconds ago"
   mode: single
+- alias: Floor heating night schedule
+  id: "167888000011"
+  description: >-
+    Turns the floor heating pump off at night (the pump is audible in the bedroom) and back on
+    early so the floor has warmed up by morning. The thermostat follows the switch via the
+    leader automation. Only switches on while it's below 16 °C outside (same cutoff as the
+    thermostat), so the pump doesn't start in summer.
+  mode: single
+  triggers:
+    - trigger: time
+      at: "21:30:00"
+      id: night
+    - trigger: time
+      at: "05:00:00"
+      id: morning
+  conditions: []
+  actions:
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: night
+          sequence:
+            - action: switch.turn_off
+              target:
+                entity_id: switch.floor_heating_switch
+        - conditions:
+            - condition: trigger
+              id: morning
+            - condition: template
+              value_template: >-
+                {{ state_attr('weather.forecast_home', 'temperature') is number
+                   and state_attr('weather.forecast_home', 'temperature') < 16 }}
+          sequence:
+            - action: switch.turn_on
+              target:
+                entity_id: switch.floor_heating_switch
