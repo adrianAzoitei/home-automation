@@ -30,7 +30,7 @@
       "title": "Thermostat Web UI",
       "tooltip": "Open thermostat web user interface",
       "type": "link",
-      "url": "http://192.168.178.53"
+      "url": "http://thermostat.home"
     }
   ],
   "panels": [

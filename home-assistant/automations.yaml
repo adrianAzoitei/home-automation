@@ -1,41 +1,43 @@
-- alias: Set Thermostat via Slider
+- alias: Send manual setpoint to thermostat
   id: "167888000001"
-  description: Calls REST command whenever the input_number changes
-  trigger:
-    - platform: state
+  description: >-
+    Sends the central heating setpoint to the thermostat when the slider
+    (input_number.central_heating_setpoint) is changed by hand.
+  triggers:
+    - trigger: state
       entity_id: input_number.central_heating_setpoint
-  condition: []
-  action:
-    - service: rest_command.thermostat_set_point
+  conditions: []
+  actions:
+    - action: rest_command.thermostat_set_point
       data:
         set_point: "{{ states('input_number.central_heating_setpoint') }}"
   mode: single
-- alias: Set Temperature via Slider (for debugging)
-  id: "167888000002"
-  description: Calls REST command whenever the input_number changes
-  trigger:
-    - platform: state
-      entity_id: input_number.temperature
-  condition: []
-  action:
-    - service: rest_command.thermostat_room_temperature
-      data:
-        temperature: "{{ states('input_number.temperature') }}"
-  mode: single
 - alias: "Set CH setpoint based on leader room"
   id: "167888000003"
-  mode: single
-  trigger:
-    - platform: state
+  description: >-
+    Elects the leader room and sends its temperature and setpoint to the thermostat.
+    Runs on any radiator valve change, and every 5 minutes so the thermostat's
+    30-minute stale-temperature failsafe doesn't trip while HA is healthy.
+  mode: queued
+  triggers:
+    - trigger: state
       entity_id:
         - climate.room_1_radiator_valve
         - climate.room_2_radiator_valve
         - climate.room_3_radiator_valve
         # add more climate entities here
+    - trigger: time_pattern
+      minutes: "/5"
   conditions: []
-  action:
-    - service: script.set_leader_temperature
-    - service: script.set_leader_target_temperature
+  actions:
+    - action: script.set_leader_temperature
+    - action: script.set_leader_target_temperature
+    - action: rest_command.thermostat_room_temperature
+      data:
+        temperature: "{{ states('input_number.temperature') }}"
+    - action: rest_command.thermostat_set_point
+      data:
+        set_point: "{{ states('input_number.central_heating_setpoint') }}"
 - alias: Sync Room 1 valve with temperature sensor
   id: "167888000004"
   description: Sync SNZB02D temp to TRVZB external input
