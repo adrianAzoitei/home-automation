@@ -1,34 +1,40 @@
 set_leader_temperature:
   alias: "Set input_number.temperature based on elected leader room"
+  description: >-
+    Leader room = the heating radiator valve with the highest target. Does nothing when no
+    valve is heating (the thermostat is then told radiators=0 and ignores room values).
   sequence:
-    - variables:
-        hottest_room_temperature: >
-          {% set heating_valves = states | selectattr('entity_id', 'match', '.*_radiator_valve$') | selectattr('attributes.hvac_action', 'eq', 'heating') | list %}
-          {% if heating_valves | length > 0 %}
-            {% set hottest = heating_valves | max(attribute='attributes.temperature') %}
-            {{ hottest.attributes.current_temperature }}
-          {% else %}
-            18
-          {% endif %}
-    - service: input_number.set_value
-      target:
-        entity_id: input_number.temperature
-      data:
-        value: "{{ hottest_room_temperature }}"
+    - if:
+        - condition: template
+          value_template: >
+            {{ states | selectattr('entity_id', 'match', '.*_radiator_valve$')
+                      | selectattr('attributes.hvac_action', 'eq', 'heating') | list | count > 0 }}
+      then:
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.temperature
+          data:
+            value: >
+              {% set heating = states | selectattr('entity_id', 'match', '.*_radiator_valve$')
+                                      | selectattr('attributes.hvac_action', 'eq', 'heating') | list %}
+              {{ (heating | max(attribute='attributes.temperature')).attributes.current_temperature }}
 set_leader_target_temperature:
   alias: "Set input_number.central_heating_setpoint based on elected leader room"
+  description: >-
+    Leader room = the heating radiator valve with the highest target. Does nothing when no
+    valve is heating (the thermostat is then told radiators=0 and ignores room values).
   sequence:
-    - variables:
-        hottest_room_target_temperature: >
-          {% set heating_valves = states | selectattr('entity_id', 'match', '.*_radiator_valve$') | selectattr('attributes.hvac_action', 'eq', 'heating') | list %}
-          {% if heating_valves | length > 0 %}
-            {% set hottest = heating_valves | max(attribute='attributes.temperature') %}
-            {{ hottest.attributes.temperature }}
-          {% else %}
-            18
-          {% endif %}
-    - service: input_number.set_value
-      target:
-        entity_id: input_number.central_heating_setpoint
-      data:
-        value: "{{ hottest_room_target_temperature }}"
+    - if:
+        - condition: template
+          value_template: >
+            {{ states | selectattr('entity_id', 'match', '.*_radiator_valve$')
+                      | selectattr('attributes.hvac_action', 'eq', 'heating') | list | count > 0 }}
+      then:
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.central_heating_setpoint
+          data:
+            value: >
+              {% set heating = states | selectattr('entity_id', 'match', '.*_radiator_valve$')
+                                      | selectattr('attributes.hvac_action', 'eq', 'heating') | list %}
+              {{ (heating | max(attribute='attributes.temperature')).attributes.temperature }}

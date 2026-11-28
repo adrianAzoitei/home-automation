@@ -43,7 +43,7 @@ spec:
       containers:
         # Home Assistant container should be listed first typically, but order doesn't strictly matter for function.
         - name: home-assistant
-          image: homeassistant/home-assistant:2025.2.5
+          image: homeassistant/home-assistant:2026.10
           resources:
             requests:
               memory: "256Mi"
@@ -65,7 +65,7 @@ spec:
 
         # Sidecar container configuration
         - name: k8s-sidecar-config-reloader
-          image: kiwigrid/k8s-sidecar:latest # Use a specific version tag for production (e.g., 1.20.0)
+          image: kiwigrid/k8s-sidecar:2.5.0
           env:
             # LABEL and LABEL_VALUE must match the label on your ConfigMap object
             - name: LABEL

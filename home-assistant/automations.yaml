@@ -1,41 +1,73 @@
-- alias: Set Thermostat via Slider
+- alias: Send manual setpoint to thermostat
   id: "167888000001"
-  description: Calls REST command whenever the input_number changes
-  trigger:
-    - platform: state
+  description: >-
+    Sends the central heating setpoint to the thermostat when the slider
+    (input_number.central_heating_setpoint) is changed by hand.
+  triggers:
+    - trigger: state
       entity_id: input_number.central_heating_setpoint
-  condition: []
-  action:
-    - service: rest_command.thermostat_set_point
+  conditions: []
+  actions:
+    - action: rest_command.thermostat_set_point
       data:
         set_point: "{{ states('input_number.central_heating_setpoint') }}"
   mode: single
-- alias: Set Temperature via Slider (for debugging)
-  id: "167888000002"
-  description: Calls REST command whenever the input_number changes
-  trigger:
-    - platform: state
-      entity_id: input_number.temperature
-  condition: []
-  action:
-    - service: rest_command.thermostat_room_temperature
-      data:
-        temperature: "{{ states('input_number.temperature') }}"
-  mode: single
 - alias: "Set CH setpoint based on leader room"
   id: "167888000003"
-  mode: single
-  trigger:
-    - platform: state
+  description: >-
+    Tells the thermostat whether any radiator valve is calling for heat (and, if so, the leader
+    room's temperature and setpoint), the floor heating state (mirrors the floor pump switch)
+    and the outdoor temperature. Runs on any radiator valve or floor pump change, and every
+    5 minutes so the thermostat's 30-minute "HA is silent" failsafe doesn't trip.
+  mode: queued
+  triggers:
+    - trigger: state
       entity_id:
         - climate.room_1_radiator_valve
         - climate.room_2_radiator_valve
         - climate.room_3_radiator_valve
         # add more climate entities here
+    - trigger: state
+      entity_id: switch.floor_heating_switch
+    - trigger: time_pattern
+      minutes: "/5"
   conditions: []
-  action:
-    - service: script.set_leader_temperature
-    - service: script.set_leader_target_temperature
+  actions:
+    - variables:
+        radiators_calling: >
+          {{ states | selectattr('entity_id', 'match', '.*_radiator_valve$')
+                    | selectattr('attributes.hvac_action', 'eq', 'heating') | list | count > 0 }}
+    # Leader room values only matter (and are only sent) while a radiator is calling
+    - if:
+        - condition: template
+          value_template: "{{ radiators_calling }}"
+      then:
+        - action: script.set_leader_temperature
+        - action: script.set_leader_target_temperature
+        - action: rest_command.thermostat_room_temperature
+          data:
+            temperature: "{{ states('input_number.temperature') }}"
+        - action: rest_command.thermostat_set_point
+          data:
+            set_point: "{{ states('input_number.central_heating_setpoint') }}"
+    # Radiator demand: 1 if any radiator valve is heating, else 0 (no room values needed)
+    - action: rest_command.thermostat_radiators
+      data:
+        enabled: "{{ 1 if radiators_calling else 0 }}"
+    # Floor heating base load follows the floor pump relay (off when the switch is off or unavailable)
+    - action: rest_command.thermostat_floor
+      data:
+        enabled: "{{ 1 if is_state('switch.floor_heating_switch', 'on') else 0 }}"
+    # Outdoor temperature for the thermostat's heating curve (Met.no forecast for home).
+    # Skipped while the weather entity has no temperature; the thermostat then falls back
+    # to an assumed 0 C after 2 hours without an update.
+    - if:
+        - condition: template
+          value_template: "{{ state_attr('weather.forecast_home', 'temperature') is number }}"
+      then:
+        - action: rest_command.thermostat_outdoor_temperature
+          data:
+            temperature: "{{ state_attr('weather.forecast_home', 'temperature') }}"
 - alias: Sync Room 1 valve with temperature sensor
   id: "167888000004"
   description: Sync SNZB02D temp to TRVZB external input
@@ -87,75 +119,39 @@
         topic: zigbee2mqtt/Room 3 Radiator Valve/set/external_temperature_input
         payload: "{{ trigger.to_state.state | float }}"
   mode: single
-- alias: Stale sensor alarm room 1
-  id: "167888000007"
-  description: "Trigger an alarm when this temperature sensor is stale"
-  trigger:
-    # Trigger every minute on the minute (00:00, 00:01, etc.)
-    - platform: time_pattern
-      minutes: "/10"
-  condition:
-    # Only proceed if the last_updated time is more than 600 seconds ago
-    - condition: template
-      value_template: >-
-        {{ (as_timestamp(now()) - as_timestamp(states.sensor.temperature_sensor_room_1_temperature.last_updated)) > 600.0 }}
-  actions:
-    - service: notify.mobile_app_iphone_mk4r7h4nqq
-      metadata: {}
-      data:
-        title: Stale temperature sensor
-        message: Room 1
-    - service: notify.persistent_notification
-      metadata: {}
-      data:
-        title: Stale temperature sensor
-        message: "Room 1 last updated {{ (as_timestamp(now()) - as_timestamp(states.sensor.temperature_sensor_room_1_temperature.last_updated)) | int }} seconds ago"
+- alias: Floor heating night schedule
+  id: "167888000011"
+  description: >-
+    Turns the floor heating pump off at night (the pump is audible in the bedroom) and back on
+    early so the floor has warmed up by morning. The thermostat follows the switch via the
+    leader automation. Only switches on while it's below 16 °C outside (same cutoff as the
+    thermostat), so the pump doesn't start in summer.
   mode: single
-- alias: Stale sensor alarm room 2
-  id: "167888000008"
-  description: "Trigger an alarm when this temperature sensor is stale"
-  trigger:
-    # Trigger every minute on the minute (00:00, 00:01, etc.)
-    - platform: time_pattern
-      minutes: "/10"
-  condition:
-    # Only proceed if the last_updated time is more than 600 seconds ago
-    - condition: template
-      value_template: >-
-        {{ (as_timestamp(now()) - as_timestamp(states.sensor.temperature_sensor_room_2_temperature.last_updated)) > 600.0 }}
+  triggers:
+    - trigger: time
+      at: "21:30:00"
+      id: night
+    - trigger: time
+      at: "05:00:00"
+      id: morning
+  conditions: []
   actions:
-    - service: notify.mobile_app_iphone_mk4r7h4nqq
-      metadata: {}
-      data:
-        title: Stale temperature sensor
-        message: Room 2
-    - service: notify.persistent_notification
-      metadata: {}
-      data:
-        title: Stale temperature sensor
-        message: "Room 2 last updated {{ (as_timestamp(now()) - as_timestamp(states.sensor.temperature_sensor_room_2_temperature.last_updated)) | int }} seconds ago"
-  mode: single
-- alias: Stale sensor alarm room 3
-  id: "167888000009"
-  description: "Trigger an alarm when this temperature sensor is stale"
-  trigger:
-    # Trigger every minute on the minute (00:00, 00:01, etc.)
-    - platform: time_pattern
-      minutes: "/10"
-  condition:
-    # Only proceed if the last_updated time is more than 600 seconds ago
-    - condition: template
-      value_template: >-
-        {{ (as_timestamp(now()) - as_timestamp(states.sensor.temperature_sensor_room_3_temperature.last_updated)) > 600.0 }}
-  actions:
-    - service: notify.mobile_app_iphone_mk4r7h4nqq
-      metadata: {}
-      data:
-        title: Stale temperature sensor
-        message: Room 3
-    - service: notify.persistent_notification
-      metadata: {}
-      data:
-        title: Stale temperature sensor
-        message: "Room 3 last updated {{ (as_timestamp(now()) - as_timestamp(states.sensor.temperature_sensor_room_3_temperature.last_updated)) | int }} seconds ago"
-  mode: single
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: night
+          sequence:
+            - action: switch.turn_off
+              target:
+                entity_id: switch.floor_heating_switch
+        - conditions:
+            - condition: trigger
+              id: morning
+            - condition: template
+              value_template: >-
+                {{ state_attr('weather.forecast_home', 'temperature') is number
+                   and state_attr('weather.forecast_home', 'temperature') < 16 }}
+          sequence:
+            - action: switch.turn_on
+              target:
+                entity_id: switch.floor_heating_switch

@@ -1,5 +1,12 @@
+# OpenTelemetry collector (daemonset): ships pod logs and the thermostat's syslog to Loki.
+#
+# Install / upgrade (chart version pinned):
+#   helm upgrade --install otel open-telemetry/opentelemetry-collector -n otel --version 0.130.2 -f values.yaml
+#   kubectl apply -f syslog-service.yaml
+
 image:
-  repository: otel/opentelemetry-collector-k8s
+  # contrib build: the k8s build doesn't include the syslog receiver
+  repository: otel/opentelemetry-collector-contrib
   tag: 0.132.4
 
 mode: daemonset
@@ -9,7 +16,29 @@ presets:
     enabled: true
     includeCollectorLogs: true
 
+# Container port for syslog; exposed on the LAN by syslog-service.yaml (UDP 514 -> 5514)
+ports:
+  syslog:
+    enabled: true
+    containerPort: 5514
+    servicePort: 5514
+    protocol: UDP
+
 config:
+  receivers:
+    # The ESP32 thermostat sends its log lines as RFC 5424 syslog over UDP
+    syslog:
+      udp:
+        listen_address: 0.0.0.0:5514
+      protocol: rfc5424
+
+  processors:
+    resource/thermostat:
+      attributes:
+        - key: service.name
+          value: thermostat
+          action: upsert
+
   exporters:
     otlphttp:
       endpoint: http://loki.prom-stack.svc.cluster.local:3100/otlp
@@ -17,5 +46,14 @@ config:
   service:
     pipelines:
       logs:
+        exporters:
+          - otlphttp
+      logs/syslog:
+        receivers:
+          - syslog
+        processors:
+          - memory_limiter
+          - resource/thermostat
+          - batch
         exporters:
           - otlphttp
