@@ -74,43 +74,43 @@ alertmanager:
     global:
       resolve_timeout: 5m
     inhibit_rules:
-    - equal:
-      - namespace
-      - alertname
-      source_matchers:
-      - severity = critical
-      target_matchers:
-      - severity =~ warning|info
-    - equal:
-      - namespace
-      - alertname
-      source_matchers:
-      - severity = warning
-      target_matchers:
-      - severity = info
-    - equal:
-      - namespace
-      source_matchers:
-      - alertname = InfoInhibitor
-      target_matchers:
-      - severity = info
-    - target_matchers:
-      - alertname = InfoInhibitor
+      - equal:
+          - namespace
+          - alertname
+        source_matchers:
+          - severity = critical
+        target_matchers:
+          - severity =~ warning|info
+      - equal:
+          - namespace
+          - alertname
+        source_matchers:
+          - severity = warning
+        target_matchers:
+          - severity = info
+      - equal:
+          - namespace
+        source_matchers:
+          - alertname = InfoInhibitor
+        target_matchers:
+          - severity = info
+      - target_matchers:
+          - alertname = InfoInhibitor
     receivers:
-    - name: "null"
+      - name: "null"
     route:
       group_by:
-      - namespace
+        - namespace
       group_interval: 5m
       group_wait: 30s
       receiver: "null"
       repeat_interval: 12h
       routes:
-      - matchers:
-        - alertname = "Watchdog"
-        receiver: "null"
+        - matchers:
+            - alertname = "Watchdog"
+          receiver: "null"
     templates:
-    - /etc/alertmanager/config/*.tmpl
+      - /etc/alertmanager/config/*.tmpl
   enableFeatures: []
   enabled: true
   extraSecret:
@@ -150,9 +150,9 @@ alertmanager:
       kind: HTTPRoute
       labels: {}
       matches:
-      - path:
-          type: PathPrefix
-          value: /
+        - path:
+            type: PathPrefix
+            value: /
       parentRefs: []
   secret:
     annotations: {}
@@ -165,8 +165,8 @@ alertmanager:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     labels: {}
     loadBalancerIP: ""
@@ -222,8 +222,8 @@ coreDns:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     port: 9153
     targetPort: 9153
@@ -385,7 +385,7 @@ grafana:
     annotations: {}
     enabled: true
     hosts:
-    - grafana.local
+      - grafana.home
     labels: {}
     path: /
     tls: []
@@ -477,11 +477,11 @@ kubeApiServer:
     labelNameLengthLimit: 0
     labelValueLengthLimit: 0
     metricRelabelings:
-    - action: drop
-      regex: (etcd_request|apiserver_request_slo|apiserver_request_sli|apiserver_request)_duration_seconds_bucket;(0\.15|0\.2|0\.3|0\.35|0\.4|0\.45|0\.6|0\.7|0\.8|0\.9|1\.25|1\.5|1\.75|2|3|3\.5|4|4\.5|6|7|8|9|15|20|30|40|45|50)(\.0)?
-      sourceLabels:
-      - __name__
-      - le
+      - action: drop
+        regex: (etcd_request|apiserver_request_slo|apiserver_request_sli|apiserver_request)_duration_seconds_bucket;(0\.15|0\.2|0\.3|0\.35|0\.4|0\.45|0\.6|0\.7|0\.8|0\.9|1\.25|1\.5|1\.75|2|3|3\.5|4|4\.5|6|7|8|9|15|20|30|40|45|50)(\.0)?
+        sourceLabels:
+          - __name__
+          - le
     proxyUrl: ""
     relabelings: []
     sampleLimit: 0
@@ -502,8 +502,8 @@ kubeControllerManager:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     port: null
     targetPort: null
@@ -535,8 +535,8 @@ kubeDns:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     skydns:
       port: 10055
@@ -565,8 +565,8 @@ kubeEtcd:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     port: 2381
     targetPort: 2381
@@ -600,8 +600,8 @@ kubeProxy:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     port: 10249
     targetPort: 10249
@@ -630,8 +630,8 @@ kubeScheduler:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     port: null
     targetPort: null
@@ -668,46 +668,46 @@ kubelet:
     cAdvisor: true
     cAdvisorInterval: 10s
     cAdvisorMetricRelabelings:
-    - action: drop
-      regex: container_cpu_(cfs_throttled_seconds_total|load_average_10s|system_seconds_total|user_seconds_total)
-      sourceLabels:
-      - __name__
-    - action: drop
-      regex: container_fs_(io_current|io_time_seconds_total|io_time_weighted_seconds_total|reads_merged_total|sector_reads_total|sector_writes_total|writes_merged_total)
-      sourceLabels:
-      - __name__
-    - action: drop
-      regex: container_memory_(mapped_file|swap)
-      sourceLabels:
-      - __name__
-    - action: drop
-      regex: container_(file_descriptors|tasks_state|threads_max)
-      sourceLabels:
-      - __name__
-    - action: drop
-      regex: container_memory_failures_total;hierarchy
-      sourceLabels:
-      - __name__
-      - scope
-    - action: drop
-      regex: container_network_.*;(cali|cilium|cni|lxc|nodelocaldns|tunl).*
-      sourceLabels:
-      - __name__
-      - interface
-    - action: drop
-      regex: container_spec.*
-      sourceLabels:
-      - __name__
-    - action: drop
-      regex: .+;
-      sourceLabels:
-      - id
-      - pod
+      - action: drop
+        regex: container_cpu_(cfs_throttled_seconds_total|load_average_10s|system_seconds_total|user_seconds_total)
+        sourceLabels:
+          - __name__
+      - action: drop
+        regex: container_fs_(io_current|io_time_seconds_total|io_time_weighted_seconds_total|reads_merged_total|sector_reads_total|sector_writes_total|writes_merged_total)
+        sourceLabels:
+          - __name__
+      - action: drop
+        regex: container_memory_(mapped_file|swap)
+        sourceLabels:
+          - __name__
+      - action: drop
+        regex: container_(file_descriptors|tasks_state|threads_max)
+        sourceLabels:
+          - __name__
+      - action: drop
+        regex: container_memory_failures_total;hierarchy
+        sourceLabels:
+          - __name__
+          - scope
+      - action: drop
+        regex: container_network_.*;(cali|cilium|cni|lxc|nodelocaldns|tunl).*
+        sourceLabels:
+          - __name__
+          - interface
+      - action: drop
+        regex: container_spec.*
+        sourceLabels:
+          - __name__
+      - action: drop
+        regex: .+;
+        sourceLabels:
+          - id
+          - pod
     cAdvisorRelabelings:
-    - action: replace
-      sourceLabels:
-      - __metrics_path__
-      targetLabel: metrics_path
+      - action: replace
+        sourceLabels:
+          - __metrics_path__
+        targetLabel: metrics_path
     honorLabels: true
     honorTimestamps: true
     https: true
@@ -718,32 +718,32 @@ kubelet:
     labelNameLengthLimit: 0
     labelValueLengthLimit: 0
     metricRelabelings:
-    - action: drop
-      regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)(\.0)?
-      sourceLabels:
-      - __name__
-      - le
+      - action: drop
+        regex: (csi_operations|storage_operation_duration)_seconds_bucket;(0.25|2.5|15|25|120|600)(\.0)?
+        sourceLabels:
+          - __name__
+          - le
     probes: true
     probesMetricRelabelings: []
     probesRelabelings:
-    - action: replace
-      sourceLabels:
-      - __metrics_path__
-      targetLabel: metrics_path
+      - action: replace
+        sourceLabels:
+          - __metrics_path__
+        targetLabel: metrics_path
     proxyUrl: ""
     relabelings:
-    - action: replace
-      sourceLabels:
-      - __metrics_path__
-      targetLabel: metrics_path
+      - action: replace
+        sourceLabels:
+          - __metrics_path__
+        targetLabel: metrics_path
     resource: false
     resourceInterval: 10s
     resourcePath: /metrics/resource/v1alpha1
     resourceRelabelings:
-    - action: replace
-      sourceLabels:
-      - __metrics_path__
-      targetLabel: metrics_path
+      - action: replace
+        sourceLabels:
+          - __metrics_path__
+        targetLabel: metrics_path
     sampleLimit: 0
     targetLabels: []
     targetLimit: 0
@@ -813,11 +813,11 @@ prometheus:
     additionalRemoteRead: []
     additionalRemoteWrite: []
     additionalScrapeConfigs:
-    - job_name: esp32_boiler
-      metrics_path: /metrics
-      static_configs:
-      - targets:
-        - thermostat.home:80
+      - job_name: esp32_boiler
+        metrics_path: /metrics
+        static_configs:
+          - targets:
+              - thermostat.home:80
     additionalScrapeConfigsSecret: {}
     affinity: {}
     alertingEndpoints: []
@@ -916,7 +916,7 @@ prometheus:
       volumeClaimTemplate:
         spec:
           accessModes:
-          - ReadWriteOnce
+            - ReadWriteOnce
           resources:
             requests:
               storage: 10Gi
@@ -943,9 +943,9 @@ prometheus:
       kind: HTTPRoute
       labels: {}
       matches:
-      - path:
-          type: PathPrefix
-          value: /
+        - path:
+            type: PathPrefix
+            value: /
       parentRefs: []
   service:
     additionalPorts: []
@@ -956,8 +956,8 @@ prometheus:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     labels: {}
     loadBalancerIP: ""
@@ -999,8 +999,8 @@ prometheus:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     loadBalancerSourceRanges: []
     nodePort: 30091
@@ -1027,8 +1027,8 @@ prometheus:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     labels: {}
     nodePort: 30901
@@ -1064,8 +1064,8 @@ prometheus:
     tlsConfig: {}
 prometheus-node-exporter:
   extraArgs:
-  - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
-  - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs)$
+    - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
+    - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs)$
   namespaceOverride: ""
   podLabels:
     jobLabel: node-exporter
@@ -1090,8 +1090,8 @@ prometheus-node-exporter:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     labels:
       jobLabel: node-exporter
@@ -1122,7 +1122,7 @@ prometheusOperator:
         allowPrivilegeEscalation: false
         capabilities:
           drop:
-          - ALL
+            - ALL
         readOnlyRootFilesystem: true
     deployment:
       affinity: {}
@@ -1132,7 +1132,7 @@ prometheusOperator:
         allowPrivilegeEscalation: false
         capabilities:
           drop:
-          - ALL
+            - ALL
         readOnlyRootFilesystem: true
       dnsConfig: {}
       enabled: false
@@ -1182,8 +1182,8 @@ prometheusOperator:
         ipDualStack:
           enabled: false
           ipFamilies:
-          - IPv6
-          - IPv4
+            - IPv6
+            - IPv4
           ipFamilyPolicy: PreferDualStack
         labels: {}
         loadBalancerIP: ""
@@ -1240,7 +1240,7 @@ prometheusOperator:
         allowPrivilegeEscalation: false
         capabilities:
           drop:
-          - ALL
+            - ALL
         readOnlyRootFilesystem: true
     timeoutSeconds: 10
     validatingWebhookConfiguration:
@@ -1255,7 +1255,7 @@ prometheusOperator:
     allowPrivilegeEscalation: false
     capabilities:
       drop:
-      - ALL
+        - ALL
     readOnlyRootFilesystem: true
   denyNamespaces: []
   dnsConfig: {}
@@ -1333,8 +1333,8 @@ prometheusOperator:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     labels: {}
     loadBalancerIP: ""
@@ -1408,9 +1408,9 @@ thanosRuler:
       kind: HTTPRoute
       labels: {}
       matches:
-      - path:
-          type: PathPrefix
-          value: /
+        - path:
+            type: PathPrefix
+            value: /
       parentRefs: []
   service:
     additionalPorts: []
@@ -1421,8 +1421,8 @@ thanosRuler:
     ipDualStack:
       enabled: false
       ipFamilies:
-      - IPv6
-      - IPv4
+        - IPv6
+        - IPv4
       ipFamilyPolicy: PreferDualStack
     labels: {}
     loadBalancerIP: ""
