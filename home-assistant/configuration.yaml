@@ -21,3 +21,9 @@ rest_command:
     headers:
       Content-Type: "application/x-www-form-urlencoded"
     payload: "value={{ temperature }}"
+  thermostat_outdoor_temperature:
+    url: "http://thermostat.home/outdoor_temperature"
+    method: "post"
+    headers:
+      Content-Type: "application/x-www-form-urlencoded"
+    payload: "value={{ temperature }}"

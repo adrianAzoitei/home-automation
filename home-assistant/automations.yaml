@@ -15,9 +15,9 @@
 - alias: "Set CH setpoint based on leader room"
   id: "167888000003"
   description: >-
-    Elects the leader room and sends its temperature and setpoint to the thermostat.
-    Runs on any radiator valve change, and every 5 minutes so the thermostat's
-    30-minute stale-temperature failsafe doesn't trip while HA is healthy.
+    Elects the leader room and sends its temperature and setpoint, plus the outdoor
+    temperature, to the thermostat. Runs on any radiator valve change, and every 5 minutes
+    so the thermostat's 30-minute stale-temperature failsafe doesn't trip while HA is healthy.
   mode: queued
   triggers:
     - trigger: state
@@ -38,6 +38,16 @@
     - action: rest_command.thermostat_set_point
       data:
         set_point: "{{ states('input_number.central_heating_setpoint') }}"
+    # Outdoor temperature for the thermostat's heating curve (Met.no forecast for home).
+    # Skipped while the weather entity has no temperature; the thermostat then falls back
+    # to an assumed 0 C after 2 hours without an update.
+    - if:
+        - condition: template
+          value_template: "{{ state_attr('weather.forecast_home', 'temperature') is number }}"
+      then:
+        - action: rest_command.thermostat_outdoor_temperature
+          data:
+            temperature: "{{ state_attr('weather.forecast_home', 'temperature') }}"
 - alias: Sync Room 1 valve with temperature sensor
   id: "167888000004"
   description: Sync SNZB02D temp to TRVZB external input

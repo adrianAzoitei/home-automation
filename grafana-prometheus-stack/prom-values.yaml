@@ -371,7 +371,13 @@ global:
     pspAnnotations: {}
     pspEnabled: false
 grafana:
-  additionalDataSources: []
+  additionalDataSources:
+    # Loki (see loki-values.yaml). uid kept from the original datasource so existing panels keep working.
+    - name: Loki
+      type: loki
+      uid: P8E80F9AEF21F6940
+      access: proxy
+      url: http://loki.prom-stack.svc.cluster.local:3100
   adminPassword: prom-operator
   defaultDashboardsEditable: true
   defaultDashboardsEnabled: true
