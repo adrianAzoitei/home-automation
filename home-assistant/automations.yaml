@@ -15,10 +15,10 @@
 - alias: "Set CH setpoint based on leader room"
   id: "167888000003"
   description: >-
-    Elects the leader room and sends its temperature and setpoint, the floor heating state
-    (mirrors the floor pump switch) and the outdoor temperature to the thermostat. Runs on any
-    radiator valve or floor pump change, and every 5 minutes so the thermostat's 30-minute
-    stale-temperature failsafe doesn't trip while HA is healthy.
+    Tells the thermostat whether any radiator valve is calling for heat (and, if so, the leader
+    room's temperature and setpoint), the floor heating state (mirrors the floor pump switch)
+    and the outdoor temperature. Runs on any radiator valve or floor pump change, and every
+    5 minutes so the thermostat's 30-minute "HA is silent" failsafe doesn't trip.
   mode: queued
   triggers:
     - trigger: state
@@ -33,14 +33,27 @@
       minutes: "/5"
   conditions: []
   actions:
-    - action: script.set_leader_temperature
-    - action: script.set_leader_target_temperature
-    - action: rest_command.thermostat_room_temperature
+    - variables:
+        radiators_calling: >
+          {{ states | selectattr('entity_id', 'match', '.*_radiator_valve$')
+                    | selectattr('attributes.hvac_action', 'eq', 'heating') | list | count > 0 }}
+    # Leader room values only matter (and are only sent) while a radiator is calling
+    - if:
+        - condition: template
+          value_template: "{{ radiators_calling }}"
+      then:
+        - action: script.set_leader_temperature
+        - action: script.set_leader_target_temperature
+        - action: rest_command.thermostat_room_temperature
+          data:
+            temperature: "{{ states('input_number.temperature') }}"
+        - action: rest_command.thermostat_set_point
+          data:
+            set_point: "{{ states('input_number.central_heating_setpoint') }}"
+    # Radiator demand: 1 if any radiator valve is heating, else 0 (no room values needed)
+    - action: rest_command.thermostat_radiators
       data:
-        temperature: "{{ states('input_number.temperature') }}"
-    - action: rest_command.thermostat_set_point
-      data:
-        set_point: "{{ states('input_number.central_heating_setpoint') }}"
+        enabled: "{{ 1 if radiators_calling else 0 }}"
     # Floor heating base load follows the floor pump relay (off when the switch is off or unavailable)
     - action: rest_command.thermostat_floor
       data:

@@ -21,6 +21,12 @@ rest_command:
     headers:
       Content-Type: "application/x-www-form-urlencoded"
     payload: "value={{ temperature }}"
+  thermostat_radiators:
+    url: "http://thermostat.home/radiators"
+    method: "post"
+    headers:
+      Content-Type: "application/x-www-form-urlencoded"
+    payload: "value={{ enabled }}"
   thermostat_floor:
     url: "http://thermostat.home/floor"
     method: "post"
