@@ -15,9 +15,10 @@
 - alias: "Set CH setpoint based on leader room"
   id: "167888000003"
   description: >-
-    Elects the leader room and sends its temperature and setpoint, plus the outdoor
-    temperature, to the thermostat. Runs on any radiator valve change, and every 5 minutes
-    so the thermostat's 30-minute stale-temperature failsafe doesn't trip while HA is healthy.
+    Elects the leader room and sends its temperature and setpoint, the floor heating state
+    (mirrors the floor pump switch) and the outdoor temperature to the thermostat. Runs on any
+    radiator valve or floor pump change, and every 5 minutes so the thermostat's 30-minute
+    stale-temperature failsafe doesn't trip while HA is healthy.
   mode: queued
   triggers:
     - trigger: state
@@ -26,6 +27,8 @@
         - climate.room_2_radiator_valve
         - climate.room_3_radiator_valve
         # add more climate entities here
+    - trigger: state
+      entity_id: switch.floor_heating_switch
     - trigger: time_pattern
       minutes: "/5"
   conditions: []
@@ -38,6 +41,10 @@
     - action: rest_command.thermostat_set_point
       data:
         set_point: "{{ states('input_number.central_heating_setpoint') }}"
+    # Floor heating base load follows the floor pump relay (off when the switch is off or unavailable)
+    - action: rest_command.thermostat_floor
+      data:
+        enabled: "{{ 1 if is_state('switch.floor_heating_switch', 'on') else 0 }}"
     # Outdoor temperature for the thermostat's heating curve (Met.no forecast for home).
     # Skipped while the weather entity has no temperature; the thermostat then falls back
     # to an assumed 0 C after 2 hours without an update.
