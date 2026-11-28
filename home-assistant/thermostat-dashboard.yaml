@@ -1,0 +1,37 @@
+# "Thermostat" sidebar dashboard (YAML mode, registered in configuration.yaml under lovelace:).
+# The Grafana dashboard opens in a new tab (Grafana login required; not embedded).
+title: Thermostat
+views:
+  - title: Thermostat
+    path: thermostat
+    icon: mdi:thermostat
+    cards:
+      - type: button
+        name: Open Grafana thermostat dashboard
+        icon: mdi:chart-line
+        show_state: false
+        icon_height: 64px
+        tap_action:
+          action: url
+          url_path: http://grafana.home/d/eec9v1xjwolq8e/thermostat?refresh=30s
+      - type: entities
+        title: Heating
+        entities:
+          - entity: switch.floor_heating_switch
+            name: Floor heating pump
+          - entity: sensor.central_heating_enabled
+            name: Radiators calling
+          - entity: sensor.central_heating_leader_room_temperature
+            name: Leader room temperature
+          - entity: sensor.central_heating_leader_room_setpoint
+            name: Leader room setpoint
+          - entity: automation.floor_heating_night_schedule
+            name: Floor night schedule (21:30–05:00)
+      - type: history-graph
+        title: Leader room (24 h)
+        hours_to_show: 24
+        entities:
+          - entity: sensor.central_heating_leader_room_temperature
+            name: Temperature
+          - entity: sensor.central_heating_leader_room_setpoint
+            name: Setpoint
