@@ -219,6 +219,8 @@
             "axisColorMode": "text",
             "axisLabel": "",
             "axisPlacement": "auto",
+            "axisSoftMax": 24,
+            "axisSoftMin": 14,
             "barAlignment": 0,
             "barWidthFactor": 0.6,
             "drawStyle": "line",
@@ -250,8 +252,6 @@
             }
           },
           "mappings": [],
-          "max": 25,
-          "min": 18,
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -1155,5 +1155,5 @@
   "timezone": "browser",
   "title": "Thermostat",
   "uid": "eec9v1xjwolq8e",
-  "version": 6
+  "version": 7
 }
