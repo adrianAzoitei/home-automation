@@ -31,3 +31,22 @@
   value_template: >
     {% set line = value.split('\n') | select('match', 'ch_enabled ') | list %}
     {{ line[0].split(' ')[1] | int if line else none }}
+# Rolling 24 h statistics for the gas-per-degree-day sensor (template sensors in configuration.yaml)
+- platform: statistics
+  name: "Outdoor temperature mean 24h"
+  unique_id: outdoor_temperature_mean_24h
+  entity_id: sensor.outdoor_temperature
+  state_characteristic: average_step  # time-weighted; Met.no updates roughly hourly
+  max_age:
+    hours: 24
+  sampling_size: 2000
+  precision: 2
+- platform: statistics
+  name: "Gas consumption last 24h"
+  unique_id: gas_consumption_last_24h
+  entity_id: sensor.gas_meter_gas_consumption
+  state_characteristic: change
+  max_age:
+    hours: 24
+  sampling_size: 2000
+  precision: 3

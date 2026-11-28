@@ -35,3 +35,24 @@ views:
             name: Temperature
           - entity: sensor.central_heating_leader_room_setpoint
             name: Setpoint
+      - type: entities
+        title: Gas efficiency (rolling 24 h)
+        entities:
+          - entity: sensor.gas_consumption_last_24h
+            name: Gas used
+          - entity: sensor.outdoor_temperature_mean_24h
+            name: Average outdoor temperature
+          - entity: sensor.heating_degree_days_24h
+            name: Heating degree days (base 18 °C)
+          - entity: sensor.gas_per_degree_day
+            name: Gas per degree day
+      - type: statistics-graph
+        title: Gas per degree day (daily average)
+        entities:
+          - entity: sensor.gas_per_degree_day
+            name: m³ per °C·day
+        stat_types:
+          - mean
+        period: day
+        days_to_show: 30
+        chart_type: line

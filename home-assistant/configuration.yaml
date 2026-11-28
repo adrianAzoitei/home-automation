@@ -12,6 +12,36 @@ lovelace:
       icon: mdi:thermostat
       show_in_sidebar: true
       filename: thermostat-dashboard.yaml
+template:
+  - sensor:
+      # Outdoor temperature as a real sensor (the weather entity only has it as an attribute)
+      - name: Outdoor temperature
+        unique_id: outdoor_temperature
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°C"
+        availability: "{{ state_attr('weather.forecast_home', 'temperature') is number }}"
+        state: "{{ state_attr('weather.forecast_home', 'temperature') }}"
+      # Heating degree days over the last 24 h (base 18 °C)
+      - name: Heating degree days 24h
+        unique_id: heating_degree_days_24h
+        state_class: measurement
+        unit_of_measurement: "°C·d"
+        availability: "{{ states('sensor.outdoor_temperature_mean_24h') | is_number }}"
+        state: "{{ [0, 18 - states('sensor.outdoor_temperature_mean_24h') | float] | max | round(2) }}"
+      # Gas used per degree day (rolling 24 h): weather-independent efficiency measure.
+      # Unavailable below 1 degree day, where the ratio becomes meaningless.
+      - name: Gas per degree day
+        unique_id: gas_per_degree_day
+        state_class: measurement
+        unit_of_measurement: "m³/°C·d"
+        availability: >
+          {{ states('sensor.gas_consumption_last_24h') | is_number
+             and states('sensor.heating_degree_days_24h') | is_number
+             and states('sensor.heating_degree_days_24h') | float >= 1 }}
+        state: >
+          {{ (states('sensor.gas_consumption_last_24h') | float
+              / states('sensor.heating_degree_days_24h') | float) | round(3) }}
 http:
   use_x_forwarded_for: true
   trusted_proxies:
