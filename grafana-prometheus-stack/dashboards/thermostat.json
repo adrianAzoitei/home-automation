@@ -37,6 +37,7 @@
       "datasource": {
         "uid": "prometheus"
       },
+      "description": "1 while the boiler is asked to heat for radiators or floor heating (ch_active). See 'Heat demand' for which one.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -106,18 +107,18 @@
           },
           "disableTextWrap": false,
           "editorMode": "code",
-          "expr": "last_over_time(ch_enabled[$__range])",
+          "expr": "last_over_time(ch_active[$__range])",
           "fullMetaSearch": false,
           "hide": false,
           "includeNullMetadata": true,
           "instant": false,
-          "legendFormat": "__auto",
+          "legendFormat": "heating (radiators or floor)",
           "range": true,
           "refId": "B",
           "useBackend": false
         }
       ],
-      "title": "Heating enabled",
+      "title": "Heating on (radiators or floor)",
       "type": "gauge"
     },
     {
@@ -616,6 +617,7 @@
       "datasource": {
         "uid": "prometheus"
       },
+      "description": "1 while the boiler is asked to heat for radiators or floor heating (ch_active). See 'Heat demand' for which one.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -718,18 +720,18 @@
           },
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "ch_enabled",
+          "expr": "ch_active",
           "fullMetaSearch": false,
           "hide": false,
           "includeNullMetadata": true,
           "instant": false,
-          "legendFormat": "__auto",
+          "legendFormat": "heating (radiators or floor)",
           "range": true,
           "refId": "B",
           "useBackend": false
         }
       ],
-      "title": "Heating enabled",
+      "title": "Heating on (radiators or floor)",
       "type": "timeseries"
     },
     {
@@ -1155,5 +1157,5 @@
   "timezone": "browser",
   "title": "Thermostat",
   "uid": "eec9v1xjwolq8e",
-  "version": 7
+  "version": 8
 }
