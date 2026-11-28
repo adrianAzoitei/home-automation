@@ -6,6 +6,7 @@ configMapGenerator:
       - scripts.yaml
       - sensors.yaml
       - configuration.yaml
+      - thermostat-dashboard.yaml
     name: home-assistant-configmap
     options:
       disableNameSuffixHash: true
