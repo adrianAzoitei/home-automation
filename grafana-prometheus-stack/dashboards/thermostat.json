@@ -1140,6 +1140,87 @@
       ],
       "title": "Heat demand",
       "type": "state-timeline"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "CH pressure between 04:25 and 04:35 (03:25\u201303:35 UTC), only while the heating is off. The pumps have been off all night and the water has cooled, so this is the cleanest day-to-day comparison. Level = fine; falling then levelling = air venting; falling 0.05+ bar/day = water is leaving the system. The window is fixed in UTC, so it shifts to 05:30 local in summer (CEST).",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "axisSoftMax": 2,
+            "axisSoftMin": 1,
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "pointSize": 6,
+            "showPoints": "always",
+            "spanNulls": true,
+            "thresholdsStyle": {
+              "mode": "area"
+            }
+          },
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 2.5
+              }
+            ]
+          },
+          "unit": "pressurebar"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 36
+      },
+      "id": 13,
+      "interval": "2m",
+      "maxDataPoints": 6000,
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "ch_pressure_bar and on() (hour() == 3 and on() minute() >= 25 < 35) and on() (ch_active == 0)",
+          "legendFormat": "cold pressure",
+          "refId": "A"
+        }
+      ],
+      "timeFrom": "7d",
+      "title": "Cold pressure at ~04:30 (pumps off): leak check",
+      "type": "timeseries"
     }
   ],
   "preload": false,
@@ -1157,5 +1238,5 @@
   "timezone": "browser",
   "title": "Thermostat",
   "uid": "eec9v1xjwolq8e",
-  "version": 8
+  "version": 10
 }
