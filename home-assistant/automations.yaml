@@ -17,22 +17,47 @@
   description: >-
     Tells the thermostat whether any radiator valve is calling for heat (and, if so, the leader
     room's temperature and setpoint), the floor heating state (mirrors the floor pump switch)
-    and the outdoor temperature. Runs on any radiator valve or floor pump change, and every
-    5 minutes so the thermostat's 30-minute "HA is silent" failsafe doesn't trip.
-  mode: queued
+    and the outdoor temperature. Runs when a valve's mode, heating action or target changes,
+    when the floor pump switches, and every 5 minutes (picks up room temperature changes and
+    keeps the thermostat's 30-minute "HA is silent" failsafe from tripping). Room temperature
+    updates alone don't trigger it, so the leader can change at most every 5 minutes unless a
+    valve starts/stops heating or a target changes. Valve triggers wait 10 s (restarted by
+    further valve changes) so several valves changing together (schedules) give one push.
+  mode: restart
   triggers:
     - trigger: state
+      id: valve
       entity_id:
         - climate.room_1_radiator_valve
         - climate.room_2_radiator_valve
         - climate.room_3_radiator_valve
-        # add more climate entities here
+        # add more climate entities here (in all three valve triggers)
+      to: ~
+    - trigger: state
+      id: valve
+      entity_id:
+        - climate.room_1_radiator_valve
+        - climate.room_2_radiator_valve
+        - climate.room_3_radiator_valve
+      attribute: hvac_action
+    - trigger: state
+      id: valve
+      entity_id:
+        - climate.room_1_radiator_valve
+        - climate.room_2_radiator_valve
+        - climate.room_3_radiator_valve
+      attribute: temperature
     - trigger: state
       entity_id: switch.floor_heating_switch
     - trigger: time_pattern
       minutes: "/5"
   conditions: []
   actions:
+    - if:
+        - condition: trigger
+          id: valve
+      then:
+        - delay: 10
     - variables:
         radiators_calling: >
           {{ states | selectattr('entity_id', 'match', '.*_radiator_valve$')
@@ -42,8 +67,7 @@
         - condition: template
           value_template: "{{ radiators_calling }}"
       then:
-        - action: script.set_leader_temperature
-        - action: script.set_leader_target_temperature
+        - action: script.set_leader_room
         - action: rest_command.thermostat_room_temperature
           data:
             temperature: "{{ states('input_number.temperature') }}"

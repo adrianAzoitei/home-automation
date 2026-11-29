@@ -1,40 +1,47 @@
-set_leader_temperature:
-  alias: "Set input_number.temperature based on elected leader room"
+set_leader_room:
+  alias: "Elect the leader room and set its temperature and setpoint"
   description: >-
-    Leader room = the heating radiator valve with the highest target. Does nothing when no
-    valve is heating (the thermostat is then told radiators=0 and ignores room values).
+    Leader room = the heating radiator valve furthest below its target (largest deficit =
+    target - current temperature), so a room that lags behind (e.g. a poorly insulated one)
+    drives the boiler and the thermostat's PI trim raises the water temperature for it.
+    Elects once and sets both input_number.temperature and input_number.central_heating_setpoint
+    from the same room. Does nothing when no valve is heating (the thermostat is then told
+    radiators=0 and ignores room values) or no heating valve reports both temperatures.
+  mode: queued
   sequence:
+    - variables:
+        leader: >
+          {% set ns = namespace(best='', deficit=-1000) %}
+          {% for v in states.climate
+                      | selectattr('entity_id', 'match', '.*_radiator_valve$')
+                      | selectattr('attributes.hvac_action', 'defined')
+                      | selectattr('attributes.hvac_action', 'eq', 'heating') %}
+            {% set t = v.attributes.temperature %}
+            {% set c = v.attributes.current_temperature %}
+            {% if t is number and c is number and (t - c) > ns.deficit %}
+              {% set ns.best = v.entity_id %}
+              {% set ns.deficit = t - c %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.best }}
     - if:
         - condition: template
-          value_template: >
-            {{ states | selectattr('entity_id', 'match', '.*_radiator_valve$')
-                      | selectattr('attributes.hvac_action', 'eq', 'heating') | list | count > 0 }}
+          value_template: "{{ leader | length > 0 }}"
       then:
         - action: input_number.set_value
           target:
             entity_id: input_number.temperature
           data:
-            value: >
-              {% set heating = states | selectattr('entity_id', 'match', '.*_radiator_valve$')
-                                      | selectattr('attributes.hvac_action', 'eq', 'heating') | list %}
-              {{ (heating | max(attribute='attributes.temperature')).attributes.current_temperature }}
-set_leader_target_temperature:
-  alias: "Set input_number.central_heating_setpoint based on elected leader room"
-  description: >-
-    Leader room = the heating radiator valve with the highest target. Does nothing when no
-    valve is heating (the thermostat is then told radiators=0 and ignores room values).
-  sequence:
-    - if:
-        - condition: template
-          value_template: >
-            {{ states | selectattr('entity_id', 'match', '.*_radiator_valve$')
-                      | selectattr('attributes.hvac_action', 'eq', 'heating') | list | count > 0 }}
-      then:
+            value: "{{ state_attr(leader, 'current_temperature') }}"
         - action: input_number.set_value
           target:
             entity_id: input_number.central_heating_setpoint
           data:
-            value: >
-              {% set heating = states | selectattr('entity_id', 'match', '.*_radiator_valve$')
-                                      | selectattr('attributes.hvac_action', 'eq', 'heating') | list %}
-              {{ (heating | max(attribute='attributes.temperature')).attributes.temperature }}
+            value: "{{ state_attr(leader, 'temperature') }}"
+        - action: logbook.log
+          data:
+            name: Central heating leader
+            entity_id: "{{ leader }}"
+            message: >-
+              is the leader room ({{ state_attr(leader, 'current_temperature') }} °C,
+              target {{ state_attr(leader, 'temperature') }} °C)
