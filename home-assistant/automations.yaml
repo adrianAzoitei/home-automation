@@ -17,8 +17,8 @@
   description: >-
     Tells the thermostat whether any radiator valve is calling for heat (and, if so, the leader
     room's temperature and setpoint), the floor heating state (mirrors the floor pump switch)
-    and the outdoor temperature. Runs when a valve's mode, heating action or target changes,
-    when the floor pump switches, and every 5 minutes (picks up room temperature changes and
+    the outdoor temperature and the floor curve offset. Runs when a valve's mode, heating action or
+    target changes, when the floor pump switches or the floor offset slider moves, and every 5 minutes (picks up room temperature changes and
     keeps the thermostat's 30-minute "HA is silent" failsafe from tripping). Room temperature
     updates alone don't trigger it, so the leader can change at most every 5 minutes unless a
     valve starts/stops heating or a target changes. Valve triggers wait 10 s (restarted by
@@ -49,6 +49,8 @@
       attribute: temperature
     - trigger: state
       entity_id: switch.floor_heating_switch
+    - trigger: state
+      entity_id: input_number.floor_curve_offset
     - trigger: time_pattern
       minutes: "/5"
   conditions: []
@@ -92,6 +94,12 @@
         - action: rest_command.thermostat_outdoor_temperature
           data:
             temperature: "{{ state_attr('weather.forecast_home', 'temperature') }}"
+    # Floor curve offset (the board doesn't store it, so it's re-sent every run). Last, and
+    # continue_on_error, so a firmware without /floor_offset can't block the pushes above.
+    - action: rest_command.thermostat_floor_offset
+      continue_on_error: true
+      data:
+        offset: "{{ states('input_number.floor_curve_offset') | float(0) }}"
 - alias: Sync Room 1 valve with temperature sensor
   id: "167888000004"
   description: Sync SNZB02D temp to TRVZB external input

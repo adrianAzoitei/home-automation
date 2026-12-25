@@ -19,6 +19,8 @@ views:
         entities:
           - entity: switch.floor_heating_switch
             name: Floor heating pump
+          - entity: input_number.floor_curve_offset
+            name: Floor curve offset
           - entity: sensor.central_heating_enabled
             name: Radiators calling
           - entity: sensor.central_heating_leader_room_temperature

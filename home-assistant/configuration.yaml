@@ -77,3 +77,21 @@ rest_command:
     headers:
       Content-Type: "application/x-www-form-urlencoded"
     payload: "value={{ temperature }}"
+  thermostat_floor_offset:
+    url: "http://thermostat.home/floor_offset"
+    method: "post"
+    headers:
+      Content-Type: "application/x-www-form-urlencoded"
+    payload: "value={{ offset }}"
+input_number:
+  # Shifts the thermostat's floor heating curve up or down (water °C). Pushed to /floor_offset by
+  # the "Set CH setpoint based on leader room" automation on change and every 5 minutes.
+  floor_curve_offset:
+    name: Floor curve offset
+    min: -5
+    max: 10
+    step: 0.5
+    # no "initial:", so HA keeps the last value across restarts (initial would reset it every time)
+    unit_of_measurement: "°C"
+    icon: mdi:heating-coil
+    mode: slider
