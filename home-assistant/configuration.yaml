@@ -88,8 +88,8 @@ input_number:
   # the "Set CH setpoint based on leader room" automation on change and every 5 minutes.
   floor_curve_offset:
     name: Floor curve offset
-    min: -5
-    max: 10
+    min: 0
+    max: 15
     step: 0.5
     # no "initial:", so HA keeps the last value across restarts (initial would reset it every time)
     unit_of_measurement: "°C"
